@@ -21,9 +21,11 @@ website are not part of this repository.
 
 ## Supported engines
 
-The current catalog contains Luanti/Minetest `5.0.1` through `5.17.0`. Every
-version is delivered as an independent on-demand Play feature, so installing
-LuaNet does not download engine versions that a user never selects.
+The build catalog on this branch contains Luanti/Minetest `5.0.1` through
+`5.17.0`. Released Android builds can use a separate engine revision: LuaNet
+Android 0.2.6 (versionCode 18) shipped Luanti 5.18.0 as an on-demand feature.
+See the [5.18.0 source and checksum for Android 0.2.6](https://github.com/NovaX-Collective/LuaNet-Engine/releases/tag/v0.2.6)
+and the [build record](releases/android-0.2.6-v18.md).
 
 Validate the catalog:
 
