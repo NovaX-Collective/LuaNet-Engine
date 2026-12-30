@@ -6,7 +6,9 @@
 
 #include "irrlichttypes_bloated.h"
 #include "porting.h"
+#ifndef LUANET_LEGACY_WITHOUT_CHAT
 #include "chat_interface.h"
+#endif
 #include "util/numeric.h"
 #include "util/string.h"
 
@@ -49,7 +51,9 @@ bool setSystemPaths()
 		user = ".";
 	path_user = user;
 	path_share = path_user;
+#ifndef LUANET_LEGACY_WITHOUT_PATH_CACHE
 	path_cache = path_user + "/cache";
+#endif
 	return true;
 }
 
@@ -87,7 +91,9 @@ jobject g_bridge = nullptr;
 std::mutex g_mutex;
 std::mutex g_io_mutex;
 std::mutex g_log_line_mutex;
+#ifndef LUANET_LEGACY_WITHOUT_CHAT
 std::mutex g_chat_mutex;
+#endif
 std::atomic<bool> g_running{false};
 std::atomic<bool> g_log_tail_running{false};
 std::atomic<bool> g_announced_ready{false};
@@ -95,8 +101,10 @@ int g_log_read = -1;
 int g_log_write = -1;
 int g_input_read = -1;
 int g_input_write = -1;
+#ifndef LUANET_LEGACY_WITHOUT_CHAT
 ChatInterface *g_admin_chat = nullptr;
 std::string g_admin_nick = "LuaNetAdmin";
+#endif
 
 std::string field(const std::string &json, const char *name)
 {
@@ -303,6 +311,7 @@ void drain_log_file(const std::string &path, std::streamoff &offset)
 
 void drain_admin_chat_events()
 {
+#ifndef LUANET_LEGACY_WITHOUT_CHAT
 	std::vector<std::string> lines;
 	{
 		std::lock_guard<std::mutex> lock(g_chat_mutex);
@@ -323,6 +332,7 @@ void drain_admin_chat_events()
 	}
 	for (const auto &line : lines)
 		callback("emitLog", "(ILjava/lang/String;)V", line, 1);
+#endif
 }
 
 void tail_log_file(const std::string &path)
@@ -344,6 +354,7 @@ void set_path(const char *modern, const char *legacy, const std::string &value)
 }
 }
 
+#ifndef LUANET_LEGACY_WITHOUT_CHAT
 extern "C" void luanet_set_admin_chat_interface(ChatInterface *iface, const char *nick)
 {
 	std::lock_guard<std::mutex> lock(g_chat_mutex);
@@ -359,6 +370,7 @@ extern "C" void luanet_clear_admin_chat_interface(ChatInterface *iface)
 	if (!iface || iface == g_admin_chat)
 		g_admin_chat = nullptr;
 }
+#endif
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *)
 {
@@ -449,7 +461,9 @@ Java_net_novax_luanet_runtime_NativeEngineBridge_run(JNIEnv *env, jobject instan
 		close(g_input_write);
 		g_input_write = -1;
 	}
+#ifndef LUANET_LEGACY_WITHOUT_CHAT
 	luanet_clear_admin_chat_interface(nullptr);
+#endif
 	close(g_input_read);
 	g_input_read = -1;
 	close(g_log_write);
@@ -479,6 +493,10 @@ Java_net_novax_luanet_runtime_NativeEngineBridge_submitCommand(JNIEnv *env, jobj
 	env->ReleaseStringUTFChars(command, raw);
 	if (text.empty())
 		return;
+#ifdef LUANET_LEGACY_WITHOUT_CHAT
+	callback("emitLog", "(ILjava/lang/String;)V",
+		"Console commands are unavailable in this legacy engine.", 3);
+#else
 	std::string chat_command = text;
 	if (chat_command.front() != '/')
 		chat_command.insert(chat_command.begin(), '/');
@@ -500,4 +518,5 @@ Java_net_novax_luanet_runtime_NativeEngineBridge_submitCommand(JNIEnv *env, jobj
 		callback("emitLog", "(ILjava/lang/String;)V",
 			std::string("Console command failed because Luanti admin interface is not available: ") + chat_command, 3);
 	}
+#endif
 }
